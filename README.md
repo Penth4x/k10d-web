@@ -11,7 +11,8 @@ source repos and deploys it.
 | `/filmlab/` | [Penth4x/k10d-film-lab](https://github.com/Penth4x/k10d-film-lab): `make` → `web/` (a placeholder page until it builds) |
 | `/diagrams/` | [Penth4x/xray](https://github.com/Penth4x/xray), via `scripts/build_diagrams.py` |
 
-The workflow runs on every push to `main`, daily, and on demand (Actions → pages → Run workflow).
+The workflow runs on every push to `main` and on demand (Actions → pages → Run workflow); run it by hand to
+pick up new commits in the source repos.
 
 **No Pentax firmware is published.** The emulator asks for the visitor's own `FWDC162B.BIN` and keeps it in the
 browser; `build_site.sh` refuses to deploy if a firmware image ends up in the site.
