@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penth4x — Pentax K10D in the browser</title>
+<style>
+ body{background:#111;color:#ddd;font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:820px;padding:24px}
+ a{color:#8cf} h1{font-size:1.6em;margin:0 0 4px} .sub{color:#999;margin:0 0 24px}
+ .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:20px 0}
+ .card{display:block;background:#1c1c1c;border:1px solid #333;border-radius:8px;padding:14px;text-decoration:none;color:#ddd}
+ .card:hover{border-color:#8cf} .card b{display:block;color:#fff;margin-bottom:4px}
+ .video{position:relative;padding-top:56.25%;background:#000;border-radius:8px;overflow:hidden}
+ .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+ footer{color:#777;font-size:13px;margin-top:32px}
+</style></head>
+<body>
+<h1>Pentax K10D, emulated and rebuilt</h1>
+<p class="sub">The K10D's own firmware, running on an emulated Milbeaut SoC in your browser, and the tools around it.</p>
+
+<!-- SIZZLE_REEL -->
+
+<div class="cards">
+ <a class="card" href="emulator/"><b>Emulator</b>qemu-frn running the K10D firmware (main CPU, companion CPU, display, buttons). Bring your own <code>FWDC162B.BIN</code>; it stays in your browser.</a>
+ <a class="card" href="filmlab/"><b>Film Lab</b>Develop K10D raw images with the camera's own pipeline: the hardware models from the emulator and the custom frontend's software stages.</a>
+ <a class="card" href="diagrams/"><b>Memory-map diagrams</b>Block diagrams of three generations of Pentax DSLRs, from the X-ray project.</a>
+</div>
+
+<h3>Source</h3>
+<ul>
+ <li><a href="https://github.com/Penth4x/qemu/tree/frn-publish">Penth4x/qemu</a> (<code>frn-publish</code>): the emulator</li>
+ <li><a href="https://github.com/Penth4x/k10d-firmware-c">Penth4x/k10d-firmware-c</a>: the firmware reconstructed in C, and the custom frontend</li>
+ <li><a href="https://github.com/Penth4x/k10d-film-lab">Penth4x/k10d-film-lab</a>: Film Lab</li>
+ <li><a href="https://github.com/Penth4x/gcc/tree/fr60">Penth4x/gcc</a> and <a href="https://github.com/Penth4x/binutils-gdb/tree/fr60-relax">Penth4x/binutils-gdb</a>: the FR30/FR60 toolchain</li>
+ <li><a href="https://github.com/Penth4x/xray">Penth4x/xray</a>: hardware analysis and diagrams</li>
+</ul>
+<footer>No Pentax firmware is hosted here. Built from <a href="https://github.com/Penth4x/k10d-web">Penth4x/k10d-web</a><!-- BUILD_INFO -->.</footer>
+</body></html>
