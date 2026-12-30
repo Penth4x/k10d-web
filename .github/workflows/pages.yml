@@ -1,13 +1,11 @@
-# Build the emulator wasm from Penth4x/qemu frn-publish, Film Lab from Penth4x/k10d-film-lab (once it builds),
-# the diagrams page from Penth4x/xray, and deploy the site to GitHub Pages.
+# Build the front page and the X-ray diagrams page and deploy them to GitHub Pages. Each project (Film Lab, later
+# the emulator) publishes its own Pages site from its own repo; the front page links to them.
 name: pages
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * *"   # daily: picks up new frn-publish / Film Lab / xray commits
+  workflow_dispatch:   # Actions -> pages -> Run workflow: rebuild (e.g. after new X-ray diagrams)
 
 permissions:
   contents: read
@@ -18,24 +16,11 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  EMSDK_VERSION: "5.0.2"
-  COI_VERSION: "0.1.7"
-  COI_SHA256: "d12bd536e27e39a773d7dc7adb1a1167d24002293e97ac81c995fb00cf8d4d5a"
-
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check out Penth4x/qemu (frn-publish)
-        uses: actions/checkout@v4
-        with:
-          repository: Penth4x/qemu
-          ref: frn-publish
-          path: qemu
-          fetch-depth: 1
 
       - name: Check out Penth4x/xray
         uses: actions/checkout@v4
@@ -44,62 +29,12 @@ jobs:
           path: xray
           fetch-depth: 1
 
-      - name: Check out Penth4x/k10d-film-lab
-        id: filmlab
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          repository: Penth4x/k10d-film-lab
-          path: film-lab
-          submodules: recursive
-          fetch-depth: 1
-
-      - name: Host packages
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q meson ninja-build autoconf automake libtool pkg-config python3-venv clang lld
-
-      - name: Cache emsdk and wasm64 dependencies
-        id: deps
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/emsdk
-            ~/tools/wasm64-deps/target
-          key: wasm64-${{ env.EMSDK_VERSION }}-${{ hashFiles('qemu/contrib/k10d-web/build-deps.sh') }}
-
-      - name: emsdk + dependencies (zlib, libffi, pixman, glib)
-        if: steps.deps.outputs.cache-hit != 'true'
-        run: |
-          git clone -q https://github.com/emscripten-core/emsdk.git ~/emsdk
-          ~/emsdk/emsdk install "$EMSDK_VERSION"
-          bash qemu/contrib/k10d-web/build-deps.sh
-
-      - name: Build qemu-system-frn (wasm)
-        run: bash qemu/contrib/k10d-web/build.sh
-
-      - name: Build Film Lab
-        id: filmlab_build
-        if: steps.filmlab.outcome == 'success' && hashFiles('film-lab/Makefile') != ''
-        continue-on-error: true
-        run: make -C film-lab && test -s film-lab/web/index.html
-
-      - name: coi-serviceworker
-        run: |
-          mkdir -p coi && cd coi
-          npm pack "coi-serviceworker@$COI_VERSION" >/dev/null
-          tar xzf "coi-serviceworker-$COI_VERSION.tgz"
-          echo "$COI_SHA256  package/coi-serviceworker.js" | sha256sum -c -
-
       - name: Assemble site
         env:
-          QEMU_DIR: ${{ github.workspace }}/qemu
           XRAY_DIR: ${{ github.workspace }}/xray
-          COI_JS: ${{ github.workspace }}/coi/package/coi-serviceworker.js
-          FILMLAB_WEB: ${{ steps.filmlab_build.outcome == 'success' && format('{0}/film-lab/web', github.workspace) || '' }}
           SIZZLE_REEL_ID: ${{ vars.SIZZLE_REEL_ID }}
         run: |
-          export BUILD_INFO="qemu $(git -C qemu rev-parse --short HEAD) · built $(date -u +%Y-%m-%d)"
+          export BUILD_INFO="built $(date -u +%Y-%m-%d)"
           bash scripts/build_site.sh _site
 
       - uses: actions/upload-pages-artifact@v3
