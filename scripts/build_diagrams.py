@@ -8,8 +8,8 @@ import html, os, shutil, sys
 from urllib.parse import quote
 
 IMG = (".jpg", ".jpeg", ".png", ".svg", ".webp")
-# bodies with an emulator: file stem (lower case) -> page
-EMULATED = {"k10d": "../emulator/"}
+# bodies with an emulator on the site (build_site.sh builds /emulator/ only when QEMU_DIR is set): stem -> page
+EMULATED = {"k10d": "../emulator/"} if os.environ.get("QEMU_DIR") else {}
 
 def main(src, out):
     os.makedirs(out, exist_ok=True)

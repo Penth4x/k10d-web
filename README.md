@@ -7,7 +7,7 @@ source repos and deploys it.
 | path | built from |
 |------|------------|
 | `/` | `site/index.html` |
-| `/emulator/` | [Penth4x/qemu](https://github.com/Penth4x/qemu) `frn-publish`: `contrib/k10d-web/build-deps.sh` + `build.sh` (Emscripten wasm64), the page `contrib/k10d-web/index.html` |
+| `/emulator/` | *not published for now.* `build_site.sh` adds it when `QEMU_DIR` points at a [Penth4x/qemu](https://github.com/Penth4x/qemu) `frn-publish` checkout with `build-wasm/` built (`contrib/k10d-web/build-deps.sh` + `build.sh`) |
 | `/filmlab/` | [Penth4x/k10d-film-lab](https://github.com/Penth4x/k10d-film-lab): `make` → `web/` (a placeholder page until it builds) |
 | `/diagrams/` | [Penth4x/xray](https://github.com/Penth4x/xray), via `scripts/build_diagrams.py` |
 
@@ -27,9 +27,9 @@ Variables) to a YouTube video id and re-run the workflow.
 
 ## Local build
 
-With a qemu checkout whose `build-wasm/` is built, an xray checkout, and coi-serviceworker.js:
+With an xray checkout (and, for the emulator, a qemu checkout with `build-wasm/` built and coi-serviceworker.js):
 
 ```sh
-QEMU_DIR=../qemu-frn XRAY_DIR=../xray COI_JS=path/to/coi-serviceworker.js scripts/build_site.sh _site
-python3 -m http.server 8099 --directory _site    # then http://127.0.0.1:8099/emulator/
+XRAY_DIR=../xray scripts/build_site.sh _site      # add QEMU_DIR=... COI_JS=... for /emulator/
+python3 -m http.server 8099 --directory _site
 ```
