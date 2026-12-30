@@ -1,18 +1,17 @@
 #!/bin/bash
 # build_site.sh <out dir>: assemble the Pages site from already-built inputs. Used by the Pages workflow and for
-# local testing.
+# local testing. Film Lab is its own Pages site (Penth4x/k10d-film-lab); the front page links to it.
 #   XRAY_DIR      Penth4x/xray checkout
 #   QEMU_DIR      optional: Penth4x/qemu checkout with build-wasm/qemu-system-frn.{js,wasm} built
 #                 (contrib/k10d-web/build.sh); without it there is no /emulator/ and no emulator link
 #   COI_JS        with QEMU_DIR: coi-serviceworker.js (COOP/COEP for hosts that cannot send headers)
-#   FILMLAB_WEB   optional: built Film Lab web/ directory; without it /filmlab/ is a placeholder page
 #   SIZZLE_REEL_ID optional: YouTube video id embedded on the front page
 #   BUILD_INFO    optional: text appended to the front page footer (e.g. source commits)
 set -euo pipefail
 OUT=${1:?usage: build_site.sh <out dir>}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 : "${XRAY_DIR:?}"
-rm -rf "$OUT"; mkdir -p "$OUT/filmlab"
+rm -rf "$OUT"; mkdir -p "$OUT"
 
 # front page
 python3 - "$HERE/site/index.html" "$OUT/index.html" <<'EOF'
@@ -47,13 +46,6 @@ fi
 
 # diagrams from X-ray
 python3 "$HERE/scripts/build_diagrams.py" "$XRAY_DIR" "$OUT/diagrams"
-
-# Film Lab
-if [ -n "${FILMLAB_WEB:-}" ] && [ -s "$FILMLAB_WEB/index.html" ]; then
-  cp -r "$FILMLAB_WEB/." "$OUT/filmlab/"
-else
-  cp "$HERE/site/filmlab-placeholder.html" "$OUT/filmlab/index.html"
-fi
 
 # guard: never publish Pentax firmware (the emulator takes it from the visitor's own file)
 if find "$OUT" -iname 'FWDC*' -o -iname 'fw.bin' | grep -q .; then echo "refusing: firmware image in site"; exit 1; fi
