@@ -1,7 +1,6 @@
 # Pentax K10D: the PentH4X firmware
 
-A companion to the [sizzle reel](../): what the PentH4X firmware does on a 2006 Pentax K10D, how it does it, and
-what has been measured. Try the [browser Film Lab](https://penth4x.github.io/k10d-film-lab/) with a sample raw file.
+What the PentH4X firmware does on a 2006 Pentax K10D, how it does it, and what has been measured. Try the [browser Film Lab](https://penth4x.github.io/k10d-film-lab/) with a sample raw file.
 
 The Pentax K10D is a 2006 10.2-megapixel CCD DSLR with a weather-sealed body, a pentaprism viewfinder, two e-dials
 and in-body shake reduction that works with any K-mount or adapted M42 lens. Pentax's firmware stopped at version
