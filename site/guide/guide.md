@@ -27,7 +27,7 @@ resizers, the hardware JPEG codec and the analog front-end gain tables.
 | Raw development | Fixed conversion after the shot | Film Lab on the camera (10 modules, ~10 ms hardware preview, split view, 1:1 loupe) and in the browser |
 | Framing | 3:2 only | Live crop (65:24 XPan, 1:1, 4:5, 16:9) and anamorphic desqueeze from 1.33× to 2.00×, up to 20.1 MP (7744×2592) |
 | Manual M42 and K lenses | Focal length for shake reduction only; fast lenses overexpose | Measured metering correction (+1.8 EV at f/1.4), lens list, EXIF lens data |
-| USB (UC-E6 cable) | Camera locks on a static PC screen | Live serial console while shooting (`/dev/ttyACM0`, desktop WebSerial, Android Chrome WebUSB), `!pullrange` RAW thumbnails, 2.25 MB/s transfer, switch to mass storage at any time |
+| USB (UC-E6 cable) | Camera locks on a static PC screen | Stays live while shooting: browse and copy photos (about 2.25 MB/s) from a computer, a phone or the browser Film Lab, send recipes, switch to mass storage at any time |
 | Interface | Menus compiled into the firmware | Lua 5.4 and LVGL 9: layouts and scripts load from the SD card without flashing or rebooting |
 | Safety | Stock boot block | Unlock and re-lock from the menu, recovery to stock 1.31 from an SD card; factory calibration and the companion CPU untouched |
 
@@ -80,14 +80,15 @@ matrix. Passing an image through RESCON A (mixing RGB onto four learned colour a
 resizer hardware.
 
 The weights are fitted offline to a reference 17×17×17 film LUT; the camera runs no machine learning. Each film stock
-is 1,312 bytes of resizer tables (plus 216 bytes for the B2Y 12-sector hue-wedge matrix, trained jointly with the
-resizers — cutting 39-stock median RMSE from 3.12 to 2.46 levels out of 255).
+is 1,312 bytes of resizer tables, plus 216 bytes for the B2Y block's 12-sector colour adjustment, which is trained
+together with them: across 39 stocks, the median error against the reference falls from 3.12 to 2.46 levels out of
+255.
 
 ![Pentax 2006 stock 1D lookup tables](images/slide_stock_1d_luts.png)
-*Figure 5a: What the stock K10D ships with — axis-aligned 1D curves (Bright S-curve, warm/color filter) can only stretch rows or columns independently, keeping the color grid a rigid rectangle.*
+*Figure 5a: What the stock K10D has: 1D curves (the Bright S-curve, warm and colour filters) can only stretch each channel on its own, so the colour grid stays a rigid rectangle.*
 
 ![How the hardware KAN maps to the two RESCON resizers](images/slide_kan_how_4step.png)
-*Figure 5b: Rotating colour axes, crossing two 1D stripes, clipping the 1× wings to zero, and combining with the 0 ms 12-sector MCAS isolates a local 3D colour pocket without tinting neutral greys.*
+*Figure 5b: Rotating the colour axes, combining two 1D curves and adding the 12-sector colour adjustment changes one region of colour space without tinting neutral greys.*
 
 ![Fuji Fortia SP 50 through the hardware KAN](images/fig12_fortia_sky_triptych.png)
 *Figure 6: A K10D frame developed as Fuji Fortia SP 50: stock Natural (left), the reference 3D LUT (middle) and the hardware KAN (right).*
@@ -138,33 +139,33 @@ Film Lab runs on the camera's own Milbeaut hardware, so the preview is the resul
 3. Full resolution in the background. When the controls rest for about 300 ms, the full 10.2 MP frame develops in
    the background (stopping at once on any button), so saving with OK goes straight to the JPEG encoder.
 
-### Seven Milbeaut M-4 imaging engines in one pipeline
+### Seven imaging engines in one pipeline
 
-Most of PentH4X's image processing runs on seven fixed-function hardware blocks inside the 2006 Fujitsu Milbeaut M-4
-ASIC rather than on the 126 MHz FR60 CPU: IMGP-C (2D dark-frame subtraction and hot-pixel scrubbing), B2Y 5×5 edge
-enhancement and bilateral luminance denoise (0 ms), B2Y 12-sector hue-wedge MCAS (0 ms), B2Y scalar filmic and
-highlight-recovery LUTs (0 ms), the B2Y M-of-N rational downscaler (4×4/2×2/1:1 previews and journaled lazy IFD1 raw
-thumbnails), Dual-RESCON 4:4:4 KAN film emulation, and the 8×8 2D-DCT spectral filter. All seven were characterized
-on live K10D silicon and share the same C99 reference kernels between `qemu-frn` and the browser Film Lab.
+Most of PentH4X's image processing runs on seven fixed-function blocks in the Milbeaut M-4, not on the 126 MHz CPU:
+dark-frame subtraction and hot-pixel repair; edge sharpening and luminance noise reduction; the 12-sector colour
+adjustment; the tone and highlight curves; a downscaler for previews and thumbnails; the two resizers running the
+film emulation; and the 8×8 DCT filter. The first four cost no extra time, because they work while the image is
+developed anyway. All seven were measured on K10D bodies, and the emulator and the browser Film Lab compute them
+with the same code.
 
 ![Seven Milbeaut M-4 hardware imaging engines](images/slide_hw_accelerators.png)
-*Figure 10b: The seven Milbeaut M-4 hardware imaging blocks characterized on physical K10D silicon and driven by PentH4X.*
+*Figure 10b: The seven imaging blocks of the Milbeaut M-4 that PentH4X drives, each measured on a K10D.*
 
 ### Film Lab in the browser and on Android
 
-The image-engine arithmetic in the emulator (`hw/frn/prime/` in [Penth4x/qemu](https://github.com/Penth4x/qemu/tree/frn-publish),
-licensed MIT) and the firmware's effect kernels (`custom/k10d_fx_kernels.c`, MIT) are freestanding C99, so the same
-code compiles end-to-end under MIT to WebAssembly. The browser build gives byte-identical results to the native one.
+Film Lab in the browser is built from the same code as the emulator's image engines and the firmware's effects
+(both MIT-licensed, in [Penth4x/qemu](https://github.com/Penth4x/qemu/tree/frn-publish) and
+[Penth4x/k10d-firmware-c](https://github.com/Penth4x/k10d-firmware-c)), compiled to WebAssembly, and gives
+byte-identical results.
 
-[Open Film Lab](https://penth4x.github.io/k10d-film-lab/) online, install it as an offline Progressive Web App (PWA)
-on Android or desktop, or copy the 3.3 MB single-file HTML version onto the camera's SD card. On desktop Chromium or
-Firefox, Film Lab connects directly to the K10D over WebSerial; on Android Chrome, it uses WebUSB over a standard
-USB-C hub and UC-E6 cable (since Android Chrome exposes `navigator.serial` only for Bluetooth). You can browse camera
-raw thumbnails via `!pullrange`, pull full DNG/PEF files at about 2.25 MB/s, grade on a mobile-friendly pinned-preview
-layout, push `.K10` or `.LUA` recipes straight to `C:\RECIPES\` with `!reload`, and open a live Lua console.
+[Open Film Lab](https://penth4x.github.io/k10d-film-lab/), install it as an app that works offline on a phone or
+computer, or copy the 3.3 MB single-file version onto the camera's SD card. Connected to the K10D by USB (from a
+desktop browser, or from Chrome on Android through a USB-C adapter), it browses the photos on the camera, copies raw
+files at about 2.25 MB/s, sends recipes straight to the camera, and opens a Lua console. On a phone the preview stays
+pinned while you work the controls.
 
-![The browser and Android PWA Film Lab](images/slide_wasm_filmlab.png)
-*Figure 11: K10D Film Lab running on desktop Chromium and installed as an offline Android Chrome PWA over WebUSB — MIT C-to-WASM kernels, live camera browser, and one-tap `.K10` export.*
+![Film Lab in the browser and on Android](images/slide_wasm_filmlab.png)
+*Figure 11: Film Lab in a desktop browser and installed on an Android phone, connected to the camera: the camera's photos, the module stack and recipe export.*
 
 ## 4. Beyond ISO 1600: high-ISO hardware and closed-shutter calibration
 
@@ -198,8 +199,8 @@ demosaicing, and removes the offset again in the hardware gamma table. That adds
 With the pedestal in place, PentH4X runs noise reduction on the Milbeaut M-4's 8×8 DCT engine. Stock K10D firmware
 runs this block above ISO 400 (when High-ISO NR is enabled) with fixed, ISO-independent tables in a single unshifted
 pass. PentH4X replaces those tables with an ISO-scaled anisotropic frequency mask that damps the CCD's vertical
-stripes (to 50%) and the Nyquist checkerboard (to 69%) while keeping edges and natural grain, runs two passes offset
-by half a block at (0,0) and (+4,+4) to cancel 8×8 tile boundaries, and adds 4× hardware chroma smoothing against
+stripes (to 50%) and the finest checkerboard pattern (to 69%) while keeping edges and natural grain, runs two passes
+offset by half a block so the 8×8 tile edges cancel out, and adds 4× hardware chroma smoothing against
 colour blotches. At ISO 12,800 the noise reduction takes about 2.7 s, about 3.1 s for the whole raw-to-JPEG
 development (about 2.3 s at low ISO).
 
@@ -242,14 +243,14 @@ safe mode that skips all SD-card scripts.
 ### USB over the UC-E6 cable
 
 The stock firmware locks the camera on a static PC screen whenever USB is connected. PentH4X runs a driverless USB
-serial port (CDC-ACM, `/dev/ttyACM0` on Linux, WebSerial on desktop browsers, and WebUSB on Android Chrome) in its own
-task, so the camera keeps shooting while connected: pull embedded raw thumbnails in ~15 ms via `!pullrange` (with
-journaled lazy IFD1 thumbnail embedding for shots that lack one), transfer full DNG/PEF/JPEG files at about 2.25 MB/s,
-push `.K10` recipes, upload and reload `.LUA` scripts, capture the 640×480 screen, or switch to standard SD mass
+serial port in its own task, usable from a computer, a desktop browser or Chrome on Android, so the camera keeps
+shooting while connected: list photos with their thumbnails (about 15 ms each; the camera adds a thumbnail to raw
+files that lack one while it is idle, safely even if power fails), copy DNG, PEF and JPEG files at about 2.25 MB/s,
+send `.K10` recipes, upload and reload `.LUA` scripts, capture the 640×480 screen, or switch to standard SD mass
 storage without rebooting.
 
 ![USB console, sync and tethering](images/slide_usb_improvements.png)
-*Figure 21: USB over the UC-E6 cable: live serial console, desktop WebSerial and Android WebUSB tethering, `!pullrange` raw thumbnails, and one-click mass storage.*
+*Figure 21: USB over the UC-E6 cable: the live console, tethering from a desktop browser or an Android phone, photo thumbnails, and one-click mass storage.*
 
 ### Reversible unlock and SD-card recovery
 
