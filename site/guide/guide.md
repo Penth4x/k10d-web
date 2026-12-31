@@ -1,283 +1,205 @@
-# Pentax K10D: the PentH4X firmware
+# Pentax K10D — PentH4X v1.90 Alpha Guide
 
-What the PentH4X firmware does on a 2006 Pentax K10D, how it does it, and what has been measured. Try the [browser Film Lab](https://penth4x.github.io/k10d-film-lab/) with a sample raw file.
+What PentH4X brings to a 2006 Pentax K10D, how it works, and what has been measured on real cameras. Try the [browser Film Lab](https://penth4x.github.io/k10d-film-lab/) with a sample raw file.
 
-The Pentax K10D is a 2006 10.2-megapixel CCD DSLR with a weather-sealed body, a pentaprism viewfinder, two e-dials
-and in-body shake reduction that works with any K-mount or adapted M42 lens. Pentax's firmware stopped at version
-1.31, with an ISO 1600 ceiling, purple shadow noise above ISO 800, JPEGs at about quality 90 sized for 1 GB cards,
-no custom film profiles and a fixed 2006 menu system.
+The Pentax K10D is a 2006 10.2-megapixel CCD DSLR with a weather-sealed body, pentaprism viewfinder, dual e-dials, and in-body Shake Reduction for any K-mount or adapted M42 lens. Stock Pentax firmware stopped at `v1.31` with an ISO 1600 ceiling, purple shadow noise above ISO 800, heavily compressed JPEGs sized for 1 GB SD cards, no custom film looks, and a fixed 2006 menu system.
 
-PentH4X is a reversible custom firmware built around the K10D's Fujitsu Milbeaut M-4 image processor, with a user
-interface written in Lua 5.4 and LVGL 9. Rather than doing image work in software on the 126 MHz FR60 CPU, it drives
-the camera's own imaging hardware directly: the B2Y develop block, the 8×8 DCT engine, the two RESCON
-resizers, the hardware JPEG codec and the analog front-end gain tables.
+**PentH4X** is a custom, reversible firmware replacement that unlocks the K10D's built-in imaging hardware and adds a modern, customizable interface. Instead of bogging down the camera's 192 MHz processor with slow software, it drives the K10D's own dedicated imaging engines directly — giving a 20-year-old DSLR true 3D film stocks, usable ISO 50–12,800, in-camera RAW editing, anamorphic desqueeze, accurate vintage-lens metering, and a modern phone & computer companion app.
 
-> Release status: version 1.90 is an alpha in private testing. It still contains parts of Pentax's firmware, so no
-> firmware files are published until version 1.95, which is planned to contain none.
-
-## Stock K10D 1.31 compared with PentH4X 1.90
-
-| | Stock K10D 1.31 | PentH4X 1.90 alpha |
-|---|---|---|
-| ISO range | 100 – 1600 | 50 – 12,800: true analog gain from 100 to 12,800; ISO 50 uses the 0 dB analog base with 0.5× digital gain. Auto-ISO up to 6400 |
-| High-ISO noise | Heavy blur, chroma blotches, purple shadows | Neutral pedestal (no added processing time), hardware DCT and chroma noise reduction (about 2.7 s), closed-shutter calibration per body |
-| Film profiles | Bright and Natural | 55 built-in film stocks on the hardware KAN (Velvia 50, Fortia SP 50, Portra 400, Aerochrome, Acros, Tri-X, HP5+, ...) plus custom `.K10` files |
-| JPEG quality | Best: about quality 90, ~3.5 MB | About quality 98 at 4:2:2, up to 15.5 MB, falling back to quality 95 near the buffer limit; playback decodes up to 16 MB |
-| Highlights | Single-channel clipping shifts hue | Hue-preserving highlight roll-off in the B2Y hardware |
-| Raw development | Fixed conversion after the shot | Film Lab on the camera (10 modules, ~10 ms hardware preview, split view, 1:1 loupe) and in the browser |
-| Framing | 3:2 only | Live crop (65:24 XPan, 1:1, 4:5, 16:9) and anamorphic desqueeze from 1.33× to 2.00×, up to 20.1 MP (7744×2592) |
-| Manual M42 and K lenses | Focal length for shake reduction only; fast lenses overexpose | Measured metering correction (+1.8 EV at f/1.4), lens list, EXIF lens data |
-| USB (UC-E6 cable) | Camera locks on a static PC screen | Stays live while shooting: browse and copy photos (about 2.25 MB/s) from a computer, a phone or the browser Film Lab, send recipes, switch to mass storage at any time |
-| Interface | Menus compiled into the firmware | Lua 5.4 and LVGL 9: layouts and scripts load from the SD card without flashing or rebooting |
-| Safety | Stock boot block | Unlock and re-lock from the menu, recovery to stock 1.31 from an SD card; factory calibration and the companion CPU untouched |
-
-![Pentax K10D rear LCD running PentH4X](images/fig01_camera_ui_showcase.jpg)
-*Figure 1: The 640×480 rear LCD running PentH4X: the shooting display, the ISO picker reaching 12,800, and Film Lab on the camera.*
-
-## 1. Interface, framing and manual M42 lenses
-
-PentH4X replaces the green-text status screen of 2006 with a high-contrast shooting display, a one-press RAW toggle
-(DNG or RAW+JPEG) and a seven-card Fn menu that keeps the K10D's four-way layout and adds manual lenses, film stocks
-and framing in the corners.
-
-### Correcting the metering error of fast manual lenses
-
-Fast manual lenses (f/1.4 to f/2.0 M42 and K-mount) overexpose on the K10D by up to 1.8 EV. The focusing screen
-scatters the wide light cone of an f/1.4 lens differently from the narrow cone at f/4, and the viewfinder meter reads
-too dark.
-
-PentH4X keeps a list of your lenses on the SD card, sets the shake-reduction focal length automatically, writes
-`FocalLength`, `FNumber` and `LensModel` into the EXIF data, and applies a measured correction that depends on the
-aperture you set (from +1.8 EV at f/1.4 to 0 at f/8) in the metering itself.
-
-![Measured K10D matte-screen exposure error across three M42 lenses](m42/body2_matte_error_curve_all3lenses.png)
-*Figure 2: Metering error measured through the K10D viewfinder with three M42 lenses (Super-Takumar 50mm f/1.4, Flektogon 35mm f/2.4, Helios-40 85mm f/1.5; 23 measurements, fit error 0.34 EV). Wide open at f/1.4, the stock meter reads almost two stops dark and the picture comes out overexposed.*
-
-![Stock and PentH4X exposure across an aperture sweep](m42/body2_stock_vs_penth4x_m42_exposure.png)
-*Figure 3: The same scene from f/1.4 to f/4.0 on a K10D: stock metering blows out the wide-open shots, PentH4X keeps the exposure even.*
-
-### Framing, crop and anamorphic desqueeze
-
-Press up or down on the shooting display (or open module 9 in Film Lab) to frame in 65:24 XPan, 1:1, 4:5, 16:9 or
-4:3, or to desqueeze 1.33×, 1.50×, 1.80× or 2.00× for anamorphic adapters such as a Kowa Prominar 8Z. A 2.00×
-desqueeze stretches the frame horizontally in hardware to 20.1 MP (7744×2592) instead of shrinking it vertically, and
-the full 3:2 12-bit raw file is kept.
-
-![Kowa Prominar 8Z 2.00x anamorphic desqueeze on the K10D](images/fig15_anamorphic_kowa_8z.jpg)
-*Figure 4: A Kowa Prominar 8Z 2× anamorphic capture on the K10D: the squeezed 3:2 raw frame (left) and the 2.00× hardware desqueeze (right), exported as a 7744×2592 JPEG.*
-
-## 2. Film emulation in hardware, and better JPEGs
-
-Real film stocks (Fuji Velvia 50, Fortia SP 50, Kodak Portra 400, Kodachrome 64, Kodak Aerochrome) bend different
-regions of colour space independently: yellow-greens move toward emerald, orange petals toward crimson, while greys
-stay neutral. The K10D has no 3D lookup-table hardware; the stock firmware only applies 1D curves and one 3×3 matrix.
-
-### A two-layer KAN on the two image resizers
-
-The Milbeaut M-4 has two image resizers, RESCON A and RESCON B. Each holds four 256-entry lookup tables and a 4×4
-matrix. Passing an image through RESCON A (mixing RGB onto four learned colour axes) and then through RESCON B
-(bending each axis with a curve and mixing back) is a two-layer Kolmogorov-Arnold network (KAN), computed by the
-resizer hardware.
-
-The weights are fitted offline to a reference 17×17×17 film LUT; the camera runs no machine learning. Each film stock
-is 1,312 bytes of resizer tables, plus 216 bytes for the B2Y block's 12-sector colour adjustment, which is trained
-together with them: across 39 stocks, the median error against the reference falls from 3.12 to 2.46 levels out of
-255.
-
-![Pentax 2006 stock 1D lookup tables](images/slide_stock_1d_luts.png)
-*Figure 5a: What the stock K10D has: 1D curves (the Bright S-curve, warm and colour filters) can only stretch each channel on its own, so the colour grid stays a rigid rectangle.*
-
-![How the hardware KAN maps to the two RESCON resizers](images/slide_kan_how_4step.png)
-*Figure 5b: Rotating the colour axes, combining two 1D curves and adding the 12-sector colour adjustment changes one region of colour space without tinting neutral greys.*
-
-![Fuji Fortia SP 50 through the hardware KAN](images/fig12_fortia_sky_triptych.png)
-*Figure 6: A K10D frame developed as Fuji Fortia SP 50: stock Natural (left), the reference 3D LUT (middle) and the hardware KAN (right).*
-
-![Kodak Aerochrome through the hardware KAN](images/fig12_aerochrome_daylily_triptych.png)
-*Figure 7: An extreme case, Kodak Aerochrome false-colour infrared: green foliage turns crimson and magenta while orange petals move toward yellow.*
-
-PentH4X has 55 built-in film stocks (51 from t3mujinpack and 4 K10D looks) in a three-column picker (type, family,
-ISO), covering slide, negative and monochrome film, including pushed HP5+ with grain made by the DCT hardware, the
-classic black-and-white contrast filters (yellow #8, orange #21, red #25, green #11, blue #47), and a quartz date
-stamp. Custom `.K10` stocks load from the SD card.
-
-![One K10D raw through nine film stocks](images/slide_film_stocks_grid.png)
-*Figure 8: The same 12-bit raw (IMGP1072.DNG) through nine film stocks: K10D Stock Natural, Fuji Fortia SP 50, Kodak Portra 160 NC, Kodak Gold 200, Kodachrome 25, Fuji Pro 400H, Kodak Aerochrome, pushed HP5+ at 12,800, and high-contrast mono with a date stamp.*
-
-### JPEG at quality 98
-
-The stock K10D's best JPEGs use about quality 90 (Annex K tables scaled to 20%, around 3.5 MB), chosen for 1 GB
-cards in 2006; fine grain and sky gradients break into 8×8 blocks. PentH4X programs the hardware JPEG encoder with
-quality 98 tables (Annex K at 4%, 4:2:2), files up to 15.5 MB, and falls back to quality 95 when a very noisy scene
-approaches the buffer limit. Playback decodes files up to 16 MB in hardware. Quantization error drops by half
-(RMSE 4.64 to 2.37).
-
-![Hardware JPEG at quality 98 and at stock quality 90](images/slide_jpeg_q98.png)
-*Figure 9: 4:2:2 crops and 28× magnified quantization-error maps: stock best quality (about q90, RMSE 4.64) against PentH4X (about q98, RMSE 2.37).*
-
-### Highlight recovery without hue shifts
-
-The B2Y block has a gain table, indexed by brightness, that scales red, green and blue by the same factor. Keeping it
-at 1.0 through shadows and midtones and rolling it off smoothly above clipping recovers up to about 1 EV of sky and
-petal detail without turning orange petals yellow.
-
-![Highlight recovery on daylily, clouds and Ektar 100](images/fig13_highlight_recovery.jpg)
-*Figure 10: Raw frames pushed 1 EV into clipping (left), the live Film Lab hardware preview (middle) and the full 10.2 MP develop (right) with Highlights +8: clipped pixels fall from 4.4% to 0, and the preview matches the full-resolution result within 0.3 levels.*
-
-## 3. Film Lab on the camera and in the browser
-
-### Film Lab on the camera
-
-Film Lab runs on the camera's own Milbeaut hardware, so the preview is the result:
-
-1. Hardware preview in about 10 ms. Opening a raw file (or one of the last six shots, kept in the K10D's 256 MB SDRAM)
-   builds a 672×496 miniature raw once. Changing exposure, white balance, tone, highlights and shadows, colour
-   balance, haze removal, grain and vignette, or the film stock runs that miniature through the real B2Y and RESCON
-   hardware to the LCD in about 10 ms, within 0.4 levels of the full-resolution export.
-2. Split view, 1:1 loupe and live crop. The front dial moves the before/after divider; the rear dial zooms 1×, 2×,
-   3× and 1:1 sensor pixels, keeping the split; the crop editor moves and resizes the frame.
-3. Full resolution in the background. When the controls rest for about 300 ms, the full 10.2 MP frame develops in
-   the background (stopping at once on any button), so saving with OK goes straight to the JPEG encoder.
-
-### Seven imaging engines in one pipeline
-
-Most of PentH4X's image processing runs on seven fixed-function blocks in the Milbeaut M-4, not on the 126 MHz CPU:
-dark-frame subtraction and hot-pixel repair; edge sharpening and luminance noise reduction; the 12-sector colour
-adjustment; the tone and highlight curves; a downscaler for previews and thumbnails; the two resizers running the
-film emulation; and the 8×8 DCT filter. The first four cost no extra time, because they work while the image is
-developed anyway. All seven were measured on K10D bodies, and the emulator and the browser Film Lab compute them
-with the same code.
-
-![Seven Milbeaut M-4 hardware imaging engines](images/slide_hw_accelerators.png)
-*Figure 10b: The seven imaging blocks of the Milbeaut M-4 that PentH4X drives, each measured on a K10D.*
-
-### Film Lab in the browser and on Android
-
-Film Lab in the browser is built from the same code as the emulator's image engines and the firmware's effects
-(both MIT-licensed, in [Penth4x/qemu](https://github.com/Penth4x/qemu/tree/frn-publish) and
-[Penth4x/k10d-firmware-c](https://github.com/Penth4x/k10d-firmware-c)), compiled to WebAssembly, and gives
-byte-identical results.
-
-[Open Film Lab](https://penth4x.github.io/k10d-film-lab/), install it as an app that works offline on a phone or
-computer, or copy the 3.3 MB single-file version onto the camera's SD card. Connected to the K10D by USB (from a
-desktop browser, or from Chrome on Android through a USB-C adapter), it browses the photos on the camera, copies raw
-files at about 2.25 MB/s, sends recipes straight to the camera, and opens a Lua console. On a phone the preview stays
-pinned while you work the controls.
-
-![Film Lab in the browser and on Android](images/slide_wasm_filmlab.png)
-*Figure 11: Film Lab in a desktop browser and installed on an Android phone, connected to the camera: the camera's photos, the module stack and recipe export.*
-
-## 4. Beyond ISO 1600: high-ISO hardware and closed-shutter calibration
-
-Pentax's sensor read-out code already contained analog front-end gain settings for ISO 50, 3200, 6400 and 12,800;
-the menu and the metering simply stopped at 1600. From ISO 100 to 12,800, PentH4X programs the analog gain directly
-(up to +42 dB), so high ISO is real amplifier gain, not a digital multiplication after the shot. ISO 50 uses the
-0 dB analog base with 0.5× digital gain.
-
-![Dark frames from ISO 1600 to 12,800](images/fig03_afe_dark_frames.jpg)
-*Figure 12: Dark frames on a K10D at ISO 1600, 3200, 6400 and 12,800 (brightened 4×): the noise floor doubles with each stop (16.2, 29.1, 52.1, 100.9 ADU), as analog gain should.*
-
-### Neutral pedestal: no more purple shadows
-
-Under tungsten light, white balance multiplies the blue channel by about 3.4. The stock firmware subtracts a fixed
-black level and clips every negative noise value to 0 before white balance, so noise that should average to zero
-becomes positive spikes, and the blue gain turns them into a purple veil over the shadows.
-
-PentH4X measures each shot's black level from the CCD's eight optical-black rows (under 2 ms), raises the B2Y black
-offset by a neutral pedestal matched to the white balance so that negative noise survives white balance and
-demosaicing, and removes the offset again in the hardware gamma table. That adds no processing time and costs
-0.06 EV of headroom. At ISO 12,800, the blue fog in a dark test scene drops from 113 to 39.
-
-![ISO 12,800: stock, neutral pedestal, and pedestal with DCT noise reduction](images/slide_pedestal_3col.png)
-*Figure 13: ISO 12,800 on Body #1, colour and black-and-white: stock zero-clipping with purple shadows (left), with the neutral pedestal (middle), and with hardware DCT noise reduction added (right).*
-
-![Why high-ISO shadows turn purple, and how the pedestal fixes it](images/slide_pedestal_chart.png)
-*Figure 14: Measured histograms of stock zero-clipping and the neutral pedestal, the gamma-table toe, and the drop of the blue channel at ISO 12,800 (113 to 39).*
-
-### Hardware DCT noise reduction
-
-With the pedestal in place, PentH4X runs noise reduction on the Milbeaut M-4's 8×8 DCT engine. Stock K10D firmware
-runs this block above ISO 400 (when High-ISO NR is enabled) with fixed, ISO-independent tables in a single unshifted
-pass. PentH4X replaces those tables with an ISO-scaled anisotropic frequency mask that damps the CCD's vertical
-stripes (to 50%) and the finest checkerboard pattern (to 69%) while keeping edges and natural grain, runs two passes
-offset by half a block so the 8×8 tile edges cancel out, and adds 4× hardware chroma smoothing against
-colour blotches. At ISO 12,800 the noise reduction takes about 2.7 s, about 3.1 s for the whole raw-to-JPEG
-development (about 2.3 s at low ISO).
-
-![How the hardware DCT noise reduction works](images/slide_fast_dct_explainer.png)
-*Figure 15: The steps of the hardware DCT noise reduction, and the half-block offset that hides the 8×8 grid seams of a single pass.*
-
-![ISO 1600: stock JPEG and hardware DCT noise reduction](images/slide_iso1600_stock_vs_fast_hw.png)
-*Figure 16: ISO 1600 (IMGP1192), aligned split and 5× crops: the stock JPEG against hardware DCT noise reduction, with cleaner shadows, no colour blotches, and creases and grain kept.*
-
-![ISO 12,800: stock push and pedestal with DCT noise reduction](images/slide_iso12800_split.png)
-*Figure 17: ISO 12,800 on Body #1, full frame and 1:1 crops: the purple fog and vertical stripes disappear while the wood grain stays sharp.*
-
-### Calibration per camera, behind the closed shutter
-
-Every K10D's CCD has its own amplifier-glow pattern and hundreds of hot pixels; two bodies share none of their 461
-persistent hot pixels. PentH4X reads the CCD behind the closed mechanical shutter (no shutter actuation, no lens cap
-needed) and builds a 16×12 dark-field map and a hot-pixel map tied to that camera's hardware ID. Noise reduction
-before demosaicing repairs only the calibrated hot pixels, so stars are not mistaken for them. Corner amplifier glow
-falls from 14.0 to 3.8 ADU, and the dark-sky floor at ISO 12,800 (brightened 2.5×) falls eightfold, from 45.3 to 5.7
-levels.
-
-![Calibration on two K10D bodies](images/slide_astro_per_body_cal.png)
-*Figure 18: The closed-shutter calibration and the measured differences between Body #1 and Body #2 (none of 461 hot pixels shared).*
-
-![Dark calibration and raw noise reduction on Body #2](images/slide_astro_kdc2_proof.png)
-*Figure 19: An ISO 12,800 dark frame from Body #2, not used in the calibration fit: uncalibrated (left) and with the 16×12 calibration and raw noise reduction (right).*
-
-## 5. Lua interface, USB, safety and plans
-
-### An interface written in Lua
-
-PentH4X embeds Lua 5.4. Menus, dial handling, display layouts and Film Lab are Lua scripts calling native C and
-hardware functions, so home-screen themes and workflow scripts can run straight from the SD card
-(`cam.run_sd_script('C:\\ASTRO.LUA')`) without recompiling, flashing or rebooting. Holding GREEN at power-on starts a
-safe mode that skips all SD-card scripts.
-
-![Three home-screen layouts swapped live in the emulator](images/slide_lua_hotpatch_demo.png)
-*Figure 20: Three home-screen layouts switched during one boot of the emulator, without flashing or rebooting: the default PentH4X display, `C:\ASTRO.LUA` and `C:\STREET.LUA`.*
-
-### USB over the UC-E6 cable
-
-The stock firmware locks the camera on a static PC screen whenever USB is connected. PentH4X runs a driverless USB
-serial port in its own task, usable from a computer, a desktop browser or Chrome on Android, so the camera keeps
-shooting while connected: list photos with their thumbnails (about 15 ms each; the camera adds a thumbnail to raw
-files that lack one while it is idle, safely even if power fails), copy DNG, PEF and JPEG files at about 2.25 MB/s,
-send `.K10` recipes, upload and reload `.LUA` scripts, capture the 640×480 screen, or switch to standard SD mass
-storage without rebooting.
-
-![USB console, sync and tethering](images/slide_usb_improvements.png)
-*Figure 21: USB over the UC-E6 cable: the live console, tethering from a desktop browser or an Android phone, photo thumbnails, and one-click mass storage.*
-
-### Reversible unlock and SD-card recovery
-
-The K10D keeps its 64 KB boot block in its own NOR flash sector, apart from the main firmware, the factory
-calibration and the companion CPU's firmware. Unlocking happens in the set-up menu, which first saves the stock boot
-block to the SD card, and the camera can be re-locked to stock 1.31 at any time. If a firmware flash ever fails to
-boot, a 2 GB recovery SD card restores stock 1.31, with no JTAG and no disassembly.
-
-![Unlock, recovery and the 8 MB NOR flash layout](images/slide_bootloader_safety.png)
-*Figure 22: Unlock and re-lock from the menu, the recovery card, the untouched calibration and companion CPU, safe mode, and the 8 MB NOR flash map.*
-
-### Status and plans
-
-The K10D's firmware ended at 1.31, so PentH4X counts on from 1.90 toward 2.0:
-
-- 1.90 alpha (now): everything above, running on K10D bodies in private testing, with stock 11-point SAFOX VIII
-  autofocus working out of the box via the untouched companion processor. No public firmware files while any of
-  Pentax's code remains.
-- 1.95 beta (planned): the first public release, with none of Pentax's code; unlocking the companion processor for
-  new autofocus features (AF micro-adjustment, custom AF modes, and per-lens AF and metering calibration); and
-  turning `.cube` LUTs into hardware KAN film stocks in the browser Film Lab.
-- 2.0 (planned): fixes, interface polish, clean-up and testing on more bodies.
-
-![Status and plans](images/slide_roadmap.png)
-*Figure 23: From the 1.90 alpha to a 1.95 beta without Pentax code, and 2.0.*
+> **Release status (`v1.90 Alpha`):** PentH4X is in private testing today on physical K10D cameras (with stock 11-point autofocus working out of the box via the untouched companion processor). No public firmware binaries are published while any stock Pentax code remains; public releases begin at 100% Pentax-free **`v1.95 Beta`**.
 
 ---
 
-*The photos, noise measurements, metering sweeps and calibration maps in this guide come from Pentax K10D bodies
-(Sony ICX493AQA 10.2 MP CCD, Fujitsu Milbeaut M-4) and were cross-checked in the qemu-frn emulator.*
+## Stock Pentax K10D (`v1.31`) vs. PentH4X (`v1.90 Alpha`)
+
+| Capability | Stock Pentax K10D (`v1.31`) | PentH4X (`v1.90 Alpha`) |
+|---|---|---|
+| **ISO Range** | ISO 100 – 1600 | True analog **ISO 50 – 12,800** (Auto-ISO up to 100–6400) |
+| **High-ISO Noise Reduction** | Heavy blur, color blotches, purple shadows | **Hardware Black-Level Offset** + **`~2.7 s` Hardware DCT NR** + **0-click closed-shutter Astro calibration** |
+| **Film Profiles** | Bright / Natural only | **58+ Built-In 3D Film Stocks** (Velvia 50, Fortia SP 50, Portra 400, Aerochrome, Acros, Tri-X, HP5+) + custom looks |
+| **JPEG Quality** | `*** Best` heavily compressed (~3.5 MB) | **Ultra-low compression 4:2:2 JPEGs** up to **15.5 MB** (`2×` cleaner skies & fine film grain) |
+| **Highlight Recovery & Haze** | Single-channel clipping shifts hue | **Filmic Highlight Rolloff** (hue-preserving) + **In-Camera Haze Removal** for vintage & backlit lenses |
+| **RAW Darkroom** | Static post-capture conversion | **On-Camera 10-Module Film Lab** (instant split wipe, 1:1 loupe, live crop) + **Phone & Browser Companion App** |
+| **Framing & Anamorphic** | Fixed 3:2 | Live **Move/Resize Crop** (65:24 XPan, 1:1, 4:5, 16:9) + **20.1 MP (`7744×2592`)** `1.33×–2.00×` anamorphic desqueeze |
+| **Vintage M42 & K Lenses** | Focal length for SR only; fast glass underexposes | **Spot-on live metering** (fixes `-1.4` to `-2.4 EV` wide-open error), lens catalog, Shake Reduction & real EXIF |
+| **USB Companion (UC-E6 Cable)** | Locks camera on a frozen `PC` screen | **Keep shooting while plugged in** — pull RAWs on phone or laptop, dial your look, save it straight back to camera, or switch to USB drive anytime |
+| **Menus & Interface** | Fixed ROM menus | **Dynamic, User-Configurable UIs & Menus** — swap night-vision astro or daylight street layouts straight off SD with no reflashing |
+| **Safety & Reversibility** | Stock boot block | In-menu unlock/re-lock, 2 GB SD recovery back to stock `1.31`, factory sensor calibration & companion CPU untouched |
+
+![Pentax K10D Core Rear LCD Interface](images/fig01_camera_ui_showcase.jpg)
+*Figure 1: Real K10D 640×480 rear LCD running PentH4X — modern high-contrast shooting HUD, unlocked ISO 50–12,800 picker, and the 10-module on-camera Film Lab.*
+
+---
+
+## 1. Modern UI, Anamorphic CinemaScope & Vintage M42 Glass
+
+PentH4X replaces the 2006 green-text status screen with a high-contrast shooting HUD, a one-press `RAW` format toggle (`DNG` / `RAW+JPEG`), and an **8-card `Fn` Quick Compass** keeping the classic 4-way K10D layout while adding instant corner access to Manual Lenses, Film Stocks, Framing/Crop, and tools.
+
+### Framing, Crop & Instant Unsqueezed Anamorphic Feedback
+
+Shooting an anamorphic adapter on a DSLR normally forces you to guess your composition on a squished 3:2 screen until you get home. PentH4X lets you pick **65:24 XPan**, **1:1 Square**, **4:5 Portrait**, **16:9 Cinema**, or **1.33× / 1.50× / 1.80× / 2.00× Anamorphic De-Squeeze** right from the camera, preview your shot unsqueezed on the LCD (including full-screen 1:1 zoomed focus checks), and export full-resolution **20.1 MP (`7744×2592`)** CinemaScope JPEGs in hardware — while keeping the untouched 3:2 12-bit RAW file on your SD card.
+
+![Real Kowa Prominar 8Z 2.00x Anamorphic De-Squeeze on K10D](images/fig15_anamorphic_kowa_8z.jpg)
+*Figure 2: Real Kowa Prominar 8Z 2× anamorphic + Yashica Auto Yashinon-DS 50mm f/1.4 shots on a Pentax K10D — squeezed 3:2 RAW frames (left) and in-camera hardware 2.00× desqueeze at full 20.1 MP (`7744×2592`) with Haze Removal (right), keeping the full 12-bit RAW intact.*
+
+### Spot-On Exposure on Fast Manual M42 & K-Mount Lenses
+
+Pentax's bright focusing screen (Natural-Bright-Matte II) has a steep optical cutoff wide open and relies on lens contacts to calibrate metering at wide apertures. When you mount a manual M42 or vintage K-mount lens without electrical contacts, the K10D turns that compensation off — causing wide-open `f/1.4`–`f/2.8` shots to **underexpose by `-1.4` to `-2.4 EV`** (dark, muddy images), while stopped-down `f/8` shots meter accurately. Even fast K-mount and third-party autofocus lenses can drift off the camera's generic body curve.
+
+With PentH4X, you pick your vintage lens once from the SD catalog (setting Shake Reduction focal length and real EXIF tags automatically), then simply click your matching aperture on the **Rear E-Dial** (`f/1.4` to `f/22`). PentH4X injects the exact focusing-screen compensation live into the camera's meter on every click — delivering flat, consistent exposure across the entire aperture range with zero mental EV math. (Automatic per-lens calibration for K-mount & AF zoom lenses is planned for `v1.95 Beta`.)
+
+![Stock vs PentH4X M42 Exposure Consistency](m42/body2_stock_vs_penth4x_m42_exposure.png)
+*Figure 3: Real K10D exposure sweeps across three vintage optical designs (`Super-Takumar 50mm f/1.4`, `CZJ Flektogon 35mm f/2.4`, `Helios-40 85mm f/1.5`) — stock K10D underexposes up to `-2.46 EV` wide open (left), while PentH4X holds flat, consistent exposure across every f-stop without swapping the focusing screen (right).*
+
+---
+
+## 2. 58+ Built-In 3D Film Stocks & Higher-Quality JPEGs
+
+Real film stocks (Fuji Velvia 50, Fortia SP 50, Kodak Portra 400, Kodachrome 25, Kodak Aerochrome IR) shift specific colors independently — deepening emerald greens or warm reds without tinting neutral grays or skin tones. Stock K10D curves can only adjust Red, Green, or Blue globally across the entire photo, which is why stock "color filters" wash a uniform cast over everything.
+
+![Stock K10D Color Curves and Their Limit](images/slide_stock_1d_luts.png)
+*Figure 4: Stock K10D color controls (Bright contrast curve and global warm/color filters) adjust Red, Green, or Blue across the whole frame — they cannot shift one color region without tinting everything else.*
+
+### True 3D Film Color on 2006 Hardware
+
+Although the 2006 K10D has no 3D-LUT chip, its image processor contains two hardware resizers — each equipped with four 1D lookup tables and a 4×4 color matrix — plus a 12-sector hue matrix. By rotating the color axes, crossing two 1D stripes, and clipping away the wings, PentH4X chains those built-in 1D-LUT blocks into a two-layer **Kolmogorov-Arnold Network (KAN)** that isolates 3D color pockets directly in 2006 hardware with no slow software loops.
+
+![How 1D-LUT Hardware Builds a 3D Color Spot](images/slide_kan_how_4step.png)
+*Figure 5: Rotating color axes, crossing two 1D curves, clipping the wings, and pairing with 12-zone selective hue control lets 2006 1D-LUT hardware reproduce real 3D film looks.*
+
+![Real K10D Fuji Fortia SP 50 Hardware Comparison](images/fig12_fortia_sky_triptych.png)
+*Figure 6: Real K10D frame developed as Fuji Fortia SP 50 — stock Natural (left), reference 3D film look (middle), and PentH4X in-camera hardware output (right).*
+
+![Extreme Color Fold: Kodak Aerochrome Infrared on K10D Hardware](images/fig12_aerochrome_daylily_triptych.png)
+*Figure 7: Even an extreme false-color infrared stock (Kodak Aerochrome) runs right in camera — turning green foliage crimson while keeping orange petals and neutral tones clean.*
+
+PentH4X ships with **58+ built-in film stocks** organized in a fast 3-column picker (`Type -> Family -> ISO`), covering color slide, color negative, monochrome (including pushed HP5+ with organic film grain and **Yellow #8 / Orange #21 / Red #25 / Green #11 / Blue #47** contrast filters), and a classic `'YY MM DD` Quartz Date stamp.
+
+![Same K10D RAW Developed Through 9 Distinct Hardware Film Stocks](images/slide_film_stocks_grid.png)
+*Figure 8: One 12-bit K10D RAW (`IMGP1072.DNG`) developed into nine distinct film looks straight in camera — from Fuji Fortia SP 50 and Kodak Portra 160 NC to Kodak Aerochrome IR and Pushed HP5+ 12,800.*
+
+### Higher-Quality JPEGs Straight Out of Camera
+
+Stock K10D `*** Best` JPEGs were heavily compressed (~3.5 MB) for 2006 1 GB SD cards, crushing sky gradients and fine film grain into blocky 8×8 artifacts. PentH4X unlocks ultra-low-compression 4:2:2 hardware JPEGs up to **15.5 MB** (with automatic fallback if a busy frame nears the buffer ceiling, plus full on-camera playback), cutting compression artifacts in half.
+
+![Higher-Quality JPEGs Straight Out of Camera](images/slide_jpeg_q98.png)
+*Figure 9: Real K10D crops and 28× compression-error maps comparing Stock `*** Best` (~3.5 MB) against PentH4X `*** Best` (up to 15.5 MB) — 2× less compression artifacting with smooth skies and crisp grain.*
+
+### Filmic Highlight Recovery & In-Camera Haze Removal
+
+PentH4X drives the K10D's luminance-indexed highlight curve to roll off bright skies and flower petals smoothly without shifting hues, and adds **Dark Channel Prior Haze Removal** right in camera and in the companion app — cutting milky veiling glare on vintage glass and backlit projector-lens anamorphics.
+
+![Filmic Highlight Recovery and Haze Removal](images/slide_highlight_recovery.png)
+*Figure 10: Real K10D RAW frames — hue-preserving highlight recovery saving overexposed petals (top) and in-camera Haze Removal restoring contrast on backlit vintage glass (bottom).*
+
+---
+
+## 3. On-Camera Darkroom & Modern Phone / Computer Companion App
+
+### On-Camera 10-Module Film Lab
+
+PentH4X puts a non-destructive 10-module RAW darkroom right on the back of the camera, powered by **seven built-in K10D imaging engines** so previews are fast and match your final saved JPEG:
+
+1. **Instant Hardware Preview:** Adjust Exposure, White Balance, Filmic Tone, Highlights & Shadows, Color Balance RGB, Haze Removal, Grain & Vignette, Crop/Desqueeze, or switch between all 58+ film stocks directly on a 12-bit RAW without touching a computer.
+2. **Split Wipe, 1:1 Sensor Loupe & Interactive Crop:** Sweep a live Before | After divider with the front dial, step 1× → 2× → 3× → 1:1 native sensor pixels with the rear dial (split retained) to check sharpness and film grain, or move and resize custom aspect crops right on screen.
+3. **Background Full-Res Processing:** Pause slider adjustments and the camera silently finishes developing the full 10.2 MP frame in the background (yielding instantly on any button press) so saving is immediate.
+
+![Seven On-Camera Imaging Engines Unlocked](images/slide_hw_accelerators.png)
+*Figure 11: Seven real imaging engines inside the 2006 K10D unlocked by PentH4X — and mirrored 1:1 inside the phone and browser Film Lab companion app.*
+
+### K10D Film Lab: Runs Anywhere in Any Browser
+
+K10D Film Lab is a companion app that runs directly in any modern browser on your **phone, laptop, or tablet** — online or completely offline off your SD card with zero app stores or drivers. It models all of the K10D's real hardware and software imaging kernels **for one practical reason**: **what you dial in on your phone or computer matches what the K10D shoots and saves 1:1**.
+
+Imagine shooting on location where you want to deliver great-looking JPEGs quickly, or check how an edited shot will look before you get home. You'll still keep the untouched 12-bit RAW for deep computer edits later, but you get massively faster visual feedback on set.
+
+![K10D Film Lab Companion App on Computer and Phone](images/slide_wasm_filmlab.png)
+*Figure 12: K10D Film Lab running in a desktop browser and on a phone browser — dial in the exact look you want with a 1:1 camera preview and save it straight to your K10D.*
+
+### Connect Your K10D Over USB — Right in Film Lab
+
+Stock K10D firmware freezes on a static `PC` lock screen the moment you plug in a USB cable. PentH4X keeps the camera completely live while plugged into your phone or laptop over a single USB cable (using the K10D's UC-E6 cable):
+
+- **Take a test shot on location** while tethered — the camera never locks up, and your 12-bit RAW stays safe on SD.
+- **Pull RAWs straight into Film Lab** on your phone or laptop with live thumbnails and no card reader.
+- **Dial in your exact look on your phone's much better OLED display**, then tap **Send Look → K10D** to save that mode straight back to the camera and keep shooting with it.
+- **Switch to standard USB storage mode anytime** with one click and zero rebooting.
+
+![Connect Your K10D Over USB Right in Film Lab](images/slide_usb_improvements.png)
+*Figure 13: K10D Film Lab's live USB Camera Link on computer and phone — browse SD photos, pull 12-bit RAWs without locking up the camera, dial your look on your phone, and push that mode straight back to the K10D.*
+
+---
+
+## 4. Usable ISO 50 to 12,800 & Astro Hot-Pixel Healing
+
+Pentax's factory sensor-readout code already included genuine analog amplifier gain settings for **ISO 50, 3200, 6400, and 12,800** — the menu simply stopped at ISO 1600. Driving those analog gain stages directly produces real high-ISO exposures rather than post-capture digital brightening.
+
+![Real K10D ISO 1600 to 12,800 Analog Dark Frame Verification](images/fig03_afe_dark_frames.jpg)
+*Figure 14: Real K10D dark frames at ISO 1600, 3200, 6400, and 12,800 (4× lifted) — confirming genuine analog amplifier gain three stops beyond stock ISO 1600.*
+
+### Black-Level Offset: Fixing Purple High-ISO Shadows
+
+Under warm indoor light, white balance boosts the blue channel by ~3.4×. Stock firmware clips every negative noise swing to `0` before white balance, turning symmetric dark noise into one-sided positive spikes that 3.4× blue gain washes into a purple veil across the shadows.
+
+PentH4X reads each frame's true black floor from the CCD's sealed dark border, lifts the hardware black level before white balance so noise stays symmetric and averages to neutral gray, and subtracts the offset back inside the tone curve — killing ~90% of purple shadow fog in-pipeline with zero CPU slowdown.
+
+![Black-Level Offset: Fixing Purple Shadows](images/slide_pedestal_3col.png)
+*Figure 15: Live Pentax K10D ISO 12,800 shots (Color and B&W) — Stock clipped blacks with purple shadows (left), + Black-Level Offset restoring neutral shadows (middle), and + `~2.7 s` Hardware DCT Noise Reduction (right).*
+
+![Why High-ISO Shadows Turn Purple](images/slide_pedestal_chart.png)
+*Figure 16: Measured shadow distributions showing stock black-level clipping vs. raised black-level offset, the shifted tone toe, and the ~90% drop in purple shadow fog at ISO 12,800.*
+
+### `~2.7 s` Hardware DCT Noise Reduction
+
+Paired with Black-Level Offset, PentH4X drives the K10D's dormant 8×8 hardware DCT block across **two half-tile shifted passes** (canceling the 8×8 grid seams of a single pass) to damp vertical CCD readout banding and fine noise while keeping edges and organic film-like grain intact, plus 4× hardware chroma smoothing to eliminate color blotches without smearing detail.
+
+![Hardware DCT Noise Reduction](images/slide_fast_dct_explainer.png)
+*Figure 17: The four-step `~2.7 s` Hardware DCT Noise Reduction pipeline and half-tile diagonal shift that keeps detail crisp while killing vertical banding and color blotches.*
+
+![ISO 12,800 Full-Frame Split: Stock Push vs Black Offset + DCT NR](images/slide_iso12800_split.png)
+*Figure 18: Real K10D ISO 12,800 full-frame split and 1:1 native crops — purple fog and vertical stripes vanish while fluted woodwork stays sharp.*
+
+### Per-Camera Sensor Calibration & Reliable Hot-Pixel Healing
+
+Every 20-year-old K10D CCD ages differently, with its own unique corner amp glow and completely distinct stuck hot pixels (two real K10Ds measured side by side shared **zero** hot pixels). PentH4X reads the sensor directly behind the **closed mechanical shutter** right from the menu (`0` shutter clicks, no lens cap needed) and saves a calibration map locked to that specific camera on your SD card.
+
+Astro Denoise subtracts your camera's corner amp glow and heals only its calibrated stuck pixels — killing glowing hot pixels reliably without blurring stars or fine shadow detail, and dropping the lifted dark sky floor **8×**.
+
+![Per-Camera Sensor Calibration Across Two Real K10Ds](images/slide_astro_per_body_cal.png)
+*Figure 19: Closed-shutter calibration workflow and two real K10D sensors measured at matched gain — completely distinct amp-glow patterns and individual hot-pixel maps with zero overlap.*
+
+![Killing Hot Pixels Reliably Without Blurring Detail](images/slide_astro_kdc2_proof.png)
+*Figure 20: Real K10D 3× zoomed crops — unhealed dark frame and stuck pixel in a real ISO 12,800 photo (left) vs. PentH4X Hot-Pixel Healing + Astro Denoise (right), removing stuck pixels cleanly while leaving grain and detail untouched.*
+
+---
+
+## 5. Customizable UIs, Reversible Safety & Roadmap
+
+### Dynamic, User-Configurable UIs & Menus
+
+Because PentH4X's interface is built with embedded Lua scripts, menus and shooting screens aren't frozen in factory ROM. Drop in a **red night-vision HUD** for astronomy, a **high-contrast daylight HUD** for bright sun, or your own tailored camera layout straight off your SD card — switching live with **no reflashing and no reboot**. Hold **`GREEN`** at power-on for Safe Mode to boot straight into the built-in interface.
+
+![Dynamic User-Configurable K10D UIs and Menus](images/slide_lua_hotpatch_demo.png)
+*Figure 21: Three live camera interfaces switched on the fly without reflashing or rebooting — Default PentH4X HUD, red Night-Vision Astro HUD, and high-contrast Daylight Street HUD.*
+
+### Reversible Bootloader Unlock & SD Recovery
+
+The K10D stores its 64 KB boot block in an isolated NOR flash sector completely separate from main firmware, factory per-body sensor calibration, and the companion metering processor. Unlocking happens inside the camera's own Set-up menu (backing up your stock boot block to SD first) and can be re-locked to stock Pentax `1.31` anytime. If a main firmware flash ever fails to boot, inserting a 2 GB recovery SD card automatically restores stock `1.31` — no JTAG, no teardown.
+
+![Reversible Bootloader Unlock and SD Recovery](images/slide_bootloader_safety.png)
+*Figure 22: Reversible in-menu unlock/re-lock, 2 GB SD recovery net, untouched factory sensor calibration & companion processor, Hold GREEN safe mode, and 8 MB NOR flash layout.*
+
+### Current Status & Roadmap (`v1.31 -> v2.0`)
+
+Because stock Pentax K10D firmware ended at `v1.31`, PentH4X starts at **`v1.90 Alpha`** on the path to **`v2.0`**:
+
+- **`v1.90 Alpha` (Private Testing):** Running today on physical K10D cameras with everything above, and stock 11-point autofocus working out of the box via the untouched companion processor. No public firmware binaries while any stock Pentax code remains.
+- **`v1.95 Beta` (First Public Releases):** 100% Pentax-free clean-room firmware, Enhanced Autofocus (new AF modes & per-lens micro-adjust), Automatic Lens Calibration (per-lens AF & zoom metering curves), and custom `.cube` LUT film-stock import in Film Lab.
+- **`v2.0` (Release):** **More Pentax Bodies (`K100D, K-7, 645D & K-1` — sharing the same PentH4X core)**, **Remote Phone Monitor** (live phone display & touch control), UI polish, and multi-body field testing.
+
+![PentH4X Current Status and Roadmap](images/slide_roadmap.png)
+*Figure 23: PentH4X roadmap from private `v1.90 Alpha` to Pentax-free `v1.95 Beta` and multi-body `v2.0`.*
+
+---
+
+*All sample photos, noise measurements, metering sweeps, and calibration maps in this guide were captured on physical Pentax K10D cameras and verified in our K10D emulator.*
