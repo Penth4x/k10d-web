@@ -11,7 +11,7 @@ set -euo pipefail
 OUT=${1:?usage: build_site.sh <out dir>}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 : "${XRAY_DIR:?}"
-rm -rf "$OUT"; mkdir -p "$OUT"
+rm -rf "$OUT"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)   # absolute: later steps cd elsewhere
 
 # front page
 python3 - "$HERE/site/index.html" "$OUT/index.html" <<'EOF'
