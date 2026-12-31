@@ -9,7 +9,7 @@ no custom film profiles and a fixed 2006 menu system.
 
 PentH4X is a reversible custom firmware built around the K10D's Fujitsu Milbeaut M-4 image processor, with a user
 interface written in Lua 5.4 and LVGL 9. Rather than doing image work in software on the 126 MHz FR60 CPU, it drives
-the camera's own imaging hardware directly: the B2Y develop block, the `0x400A` 8×8 DCT engine, the two RESCON
+the camera's own imaging hardware directly: the B2Y develop block, the 8×8 DCT engine, the two RESCON
 resizers, the hardware JPEG codec and the analog front-end gain tables.
 
 > Release status: version 1.90 is an alpha in private testing. It still contains parts of Pentax's firmware, so no
