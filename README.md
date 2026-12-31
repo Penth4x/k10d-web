@@ -14,8 +14,7 @@ Nothing here is built by hand: `.github/workflows/pages.yml` builds the site and
 The workflow runs on every push to `main` and on demand (Actions → pages → Run workflow); run it by hand to
 pick up new commits in the source repos.
 
-**No Pentax firmware is published.** The emulator asks for the visitor's own `FWDC162B.BIN` and keeps it in the
-browser; `build_site.sh` refuses to deploy if a firmware image ends up in the site.
+The emulator, when published, loads the visitor's own `FWDC162B.BIN` in the browser.
 
 **Cross-origin isolation.** The emulator uses wasm threads, which need COOP/COEP headers that Pages cannot send.
 [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) (MIT, pinned by version and SHA-256 in the
