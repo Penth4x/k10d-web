@@ -266,11 +266,12 @@ boot, a 2 GB recovery SD card restores stock 1.31, with no JTAG and no disassemb
 
 The K10D's firmware ended at 1.31, so PentH4X counts on from 1.90 toward 2.0:
 
-- 1.90 alpha (now): everything above, running on K10D bodies in private testing. No public firmware files while
-  any of Pentax's code remains.
-- 1.95 beta (planned): the first public release, with none of Pentax's code; improved 11-point SAFOX VIII autofocus
-  and AF micro-adjustment; metering and AF calibration per lens; and `.cube` LUTs turned into hardware KAN weights in
-  the browser Film Lab.
+- 1.90 alpha (now): everything above, running on K10D bodies in private testing, with stock 11-point SAFOX VIII
+  autofocus working out of the box via the untouched companion processor. No public firmware files while any of
+  Pentax's code remains.
+- 1.95 beta (planned): the first public release, with none of Pentax's code; unlocking the companion processor for
+  new autofocus features (AF micro-adjustment, custom AF modes, and per-lens AF and metering calibration); and
+  turning `.cube` LUTs into hardware KAN film stocks in the browser Film Lab.
 - 2.0 (planned): fixes, interface polish, clean-up and testing on more bodies.
 
 ![Status and plans](images/slide_roadmap.png)
