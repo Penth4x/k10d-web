@@ -47,6 +47,11 @@ fi
 # diagrams from X-ray
 python3 "$HERE/scripts/build_diagrams.py" "$XRAY_DIR" "$OUT/diagrams"
 
+# the guide (site/guide/guide.md and the figures beside it)
+mkdir -p "$OUT/guide"
+python3 "$HERE/scripts/md2html.py" "$HERE/site/guide/guide.md" "$OUT/guide/index.html" "Pentax K10D: the PentH4X firmware"
+( cd "$HERE/site/guide" && find . -type f ! -name '*.md' -exec cp --parents {} "$OUT/guide/" \; )
+
 # guard: never publish Pentax firmware (the emulator takes it from the visitor's own file)
 if find "$OUT" -iname 'FWDC*' -o -iname 'fw.bin' | grep -q .; then echo "refusing: firmware image in site"; exit 1; fi
 touch "$OUT/.nojekyll"
