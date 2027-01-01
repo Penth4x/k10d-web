@@ -4,7 +4,7 @@ What PentH4X brings to a 2006 Pentax K10D, how it works, and what has been measu
 
 The Pentax K10D is a 2006 10.2-megapixel CCD DSLR with a weather-sealed body, pentaprism viewfinder, dual e-dials, and in-body Shake Reduction for any K-mount or adapted M42 lens. Stock Pentax firmware stopped at `v1.31` with an ISO 1600 ceiling, purple shadow noise above ISO 800, heavily compressed JPEGs sized for 1 GB SD cards, no custom film looks, and a fixed 2006 menu system.
 
-**PentH4X** is a custom, reversible firmware replacement that unlocks the K10D's built-in imaging hardware and adds a modern, customizable interface. Instead of bogging down the camera's 192 MHz processor with slow software, it drives the K10D's own dedicated imaging engines directly — giving a 20-year-old DSLR true 3D film stocks, usable ISO 50–12,800, in-camera RAW editing, anamorphic desqueeze, accurate vintage-lens metering, and a modern phone & computer companion app.
+**PentH4X** is a custom, reversible firmware replacement that unlocks the K10D's built-in imaging hardware and adds a modern, customizable interface. Instead of bogging down the camera's 126 MHz processor with slow software, it drives the K10D's own dedicated imaging engines directly — giving a 20-year-old DSLR true 3D film stocks, usable ISO 50–12,800, in-camera RAW editing, anamorphic desqueeze, accurate vintage-lens metering, and a modern phone & computer companion app.
 
 > **Release status (`v1.90 Alpha`):** PentH4X is in private testing today on physical K10D cameras (with stock 11-point autofocus working out of the box via the untouched companion processor). No public firmware binaries are published while any stock Pentax code remains; public releases begin at 100% Pentax-free **`v1.95 Beta`**.
 
