@@ -22,7 +22,7 @@ The Pentax K10D is a 2006 10.2-megapixel CCD DSLR with a weather-sealed body, pe
 | **RAW Darkroom** | Static post-capture conversion | **On-Camera 10-Module Film Lab** (instant split wipe, 1:1 loupe, live crop) + **Phone & Browser Companion App** |
 | **Framing & Anamorphic** | Fixed 3:2 | Live **Move/Resize Crop** (65:24 XPan, 1:1, 4:5, 16:9) + **20.1 MP (`7744×2592`)** `1.33×–2.00×` anamorphic desqueeze |
 | **Vintage M42 & K Lenses** | Focal length for SR only; fast glass underexposes | **Spot-on live metering** (fixes `-1.4` to `-2.4 EV` wide-open error), lens catalog, Shake Reduction & real EXIF |
-| **USB Companion (UC-E6 Cable)** | Locks camera on a frozen `PC` screen | **Keep shooting while plugged in** — pull RAWs on phone or laptop, dial your look, save it straight back to camera, or switch to USB drive anytime |
+| **USB Companion (I-USB17 Cable)** | Locks camera on a frozen `PC` screen | **Keep shooting while plugged in** — pull RAWs on phone or laptop, dial your look, save it straight back to camera, or switch to USB drive anytime |
 | **Menus & Interface** | Fixed ROM menus | **Dynamic, User-Configurable UIs & Menus** — swap night-vision astro or daylight street layouts straight off SD with no reflashing |
 | **Safety & Reversibility** | Stock boot block | In-menu unlock/re-lock, 2 GB SD recovery back to stock `1.31`, factory sensor calibration & companion CPU untouched |
 
@@ -118,7 +118,7 @@ Imagine shooting on location where you want to deliver great-looking JPEGs quick
 
 ### Connect Your K10D Over USB — Right in Film Lab
 
-Stock K10D firmware freezes on a static `PC` lock screen the moment you plug in a USB cable. PentH4X keeps the camera completely live while plugged into your phone or laptop over a single USB cable (using the K10D's UC-E6 cable):
+Stock K10D firmware freezes on a static `PC` lock screen the moment you plug in a USB cable. PentH4X keeps the camera completely live while plugged into your phone or laptop over a single USB cable (the K10D's own I-USB17 cable):
 
 - **Take a test shot on location** while tethered — the camera never locks up, and your 12-bit RAW stays safe on SD.
 - **Pull RAWs straight into Film Lab** on your phone or laptop with live thumbnails and no card reader.
@@ -205,4 +205,4 @@ Because stock Pentax K10D firmware ended at `v1.31`, PentH4X starts at **`v1.90 
 
 ---
 
-*All sample photos, noise measurements, metering sweeps, and calibration maps in this guide were captured on physical Pentax K10D cameras and verified in our K10D emulator.*
+*All sample photos, noise measurements, metering sweeps, and calibration maps in this guide were captured on physical Pentax K10D cameras.*
