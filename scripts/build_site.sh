@@ -22,7 +22,7 @@ if vid:
     if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", vid):
         sys.exit(f"SIZZLE_REEL_ID does not look like a YouTube id: {vid!r}")
     s = s.replace("<!-- SIZZLE_REEL -->",
-        f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{vid}" title="K10D sizzle reel" '
+        f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{vid}" title="PentH4x video" '
         'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>')
 if not os.environ.get("QEMU_DIR"):
     s = re.sub(r'\s*<a class="card" href="emulator/">.*?</a>', "", s, flags=re.S)
