@@ -168,8 +168,11 @@ Astro Denoise subtracts your camera's corner amp glow and heals only its calibra
 ![Per-Camera Sensor Calibration Across Two Real K10Ds](images/slide_astro_per_body_cal.png)
 *Figure 19: Closed-shutter calibration workflow and two real K10D sensors measured at matched gain — completely distinct amp-glow patterns and individual hot-pixel maps with zero overlap.*
 
+![Astro Denoise: Corner Amp-Glow Heatmap and 2.5x Boosted Full-Frame Dark](images/slide_astro_ampglow_proof.png)
+*Figure 20: Unseen real K10D ISO 12,800 dark frame — corner amp-glow heatmap and 2.5× boosted full-frame dark before (left) vs. PentH4X Astro Denoise (right), flattening corner glow and dropping dark noise 8×.*
+
 ![Killing Hot Pixels Reliably Without Blurring Detail](images/slide_astro_kdc2_proof.png)
-*Figure 20: Real K10D 3× zoomed crops — unhealed dark frame and stuck pixel in a real ISO 12,800 photo (left) vs. PentH4X Hot-Pixel Healing + Astro Denoise (right), removing stuck pixels cleanly while leaving grain and detail untouched.*
+*Figure 21: Real K10D 3× zoomed crops — unhealed dark frame and stuck pixel in a real ISO 12,800 photo (left) vs. PentH4X Hot-Pixel Healing + Astro Denoise (right), removing stuck pixels cleanly while leaving grain and detail untouched.*
 
 ---
 
@@ -180,14 +183,14 @@ Astro Denoise subtracts your camera's corner amp glow and heals only its calibra
 Because PentH4X's interface is built with embedded Lua scripts, menus and shooting screens aren't frozen in factory ROM. Drop in a **red night-vision HUD** for astronomy, a **high-contrast daylight HUD** for bright sun, or your own tailored camera layout straight off your SD card — switching live with **no reflashing and no reboot**. Hold **`GREEN`** at power-on for Safe Mode to boot straight into the built-in interface.
 
 ![Dynamic User-Configurable K10D UIs and Menus](images/slide_lua_hotpatch_demo.png)
-*Figure 21: Three live camera interfaces switched on the fly without reflashing or rebooting — Default PentH4X HUD, red Night-Vision Astro HUD, and high-contrast Daylight Street HUD.*
+*Figure 22: Three live camera interfaces switched on the fly without reflashing or rebooting — Default PentH4X HUD, red Night-Vision Astro HUD, and high-contrast Daylight Street HUD.*
 
 ### Reversible Bootloader Unlock & SD Recovery
 
 The K10D stores its 64 KB boot block in an isolated NOR flash sector completely separate from main firmware, factory per-body sensor calibration, and the companion metering processor. Unlocking happens inside the camera's own Set-up menu (backing up your stock boot block to SD first) and can be re-locked to stock Pentax `1.31` anytime. If a main firmware flash ever fails to boot, inserting a 2 GB recovery SD card automatically restores stock `1.31` — no JTAG, no teardown.
 
 ![Reversible Bootloader Unlock and SD Recovery](images/slide_bootloader_safety.png)
-*Figure 22: Reversible in-menu unlock/re-lock, 2 GB SD recovery net, untouched factory sensor calibration & companion processor, Hold GREEN safe mode, and 8 MB NOR flash layout.*
+*Figure 23: Reversible in-menu unlock/re-lock, 2 GB SD recovery net, untouched factory sensor calibration & companion processor, Hold GREEN safe mode, and 8 MB NOR flash layout.*
 
 ### Current Status & Roadmap (`v1.31 -> v2.0`)
 
@@ -198,7 +201,7 @@ Because stock Pentax K10D firmware ended at `v1.31`, PentH4X starts at **`v1.90 
 - **`v2.0` (Release):** **More Pentax Bodies (`K100D, K-7, 645D & K-1` — sharing the same PentH4X core)**, **Remote Phone Monitor** (live phone display & touch control), UI polish, and multi-body field testing.
 
 ![PentH4X Current Status and Roadmap](images/slide_roadmap.png)
-*Figure 23: PentH4X roadmap from private `v1.90 Alpha` to Pentax-free `v1.95 Beta` and multi-body `v2.0`.*
+*Figure 24: PentH4X roadmap from private `v1.90 Alpha` to Pentax-free `v1.95 Beta` and multi-body `v2.0`.*
 
 ---
 
