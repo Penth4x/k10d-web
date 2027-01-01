@@ -31,6 +31,7 @@ if info:
     s = s.replace("<!-- BUILD_INFO -->", " · " + html.escape(info))
 open(sys.argv[2], "w").write(s)
 EOF
+[ -f "$HERE/site/og.jpg" ] && cp "$HERE/site/og.jpg" "$OUT/og.jpg"
 
 # emulator (optional): the page lives in qemu (contrib/k10d-web), next to the wasm it loads
 if [ -n "${QEMU_DIR:-}" ]; then
